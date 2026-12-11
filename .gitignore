@@ -1,0 +1,11 @@
+# Large archives & raw datasets (>100 MB GitHub limit)
+*.zip
+raw/
+data/yolo_pieces/
+data/yolo_corners/
+
+# Python caches
+__pycache__/
+*.py[cod]
+*$py.class
+.ipynb_checkpoints/
