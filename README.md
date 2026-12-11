@@ -52,3 +52,13 @@ python -m unittest -v test_legality
 Large binary archives (`raw/chessred2k.zip` ~4.68 GB and `data/chessvision_data.zip`) exceed GitHub's 100 MB file limit and are excluded via `.gitignore`:
 - **Google Drive Project Folder:** [ChessVision on Google Drive](https://drive.google.com/drive/folders/1wYw-7N0uOVuKEYaMYncwEekksHXYh0ho)
 - **Source Dataset (ChessReD2K):** Available via [4TU.ResearchData](https://data.4tu.nl/) (`chessred2k.zip`) and [alpkirisci/chess_detection_computer_vision](https://github.com/alpkirisci/chess_detection_computer_vision).
+
+## What Amr Did (Completed Work)
+
+- **Dataset Audit (ChessReD2K):** Audited the full ChessReD2K dataset (**2,078 images**, **43,149 piece annotations**, and **8,312 corner annotations**).
+- **Fixed Train/Val/Test Split Leakage:** Identified and fixed `game_id` split leakage (`game_id=72` and `game_id=83`) present in the upstream `convert_to_yolo.py` by building `data/split.json` from the official 14/3/3 game split (**1,442 train / 330 val / 306 test**, **0 game overlaps**).
+- **Corner Annotation Audit:** Verified board-canonical corner annotations covering the inner 8x8 playing grid (`top_left=a8`, `top_right=h8`, `bottom_left=a1`, `bottom_right=h1`).
+- **Class Standardization:** Removed the unused 13th `"empty"` class and standardized the 12 piece classes in `configs/classes.json`.
+- **Image Pre-Resizing & Visual Sanity Checks:** Pre-resized dataset images to 1280px on the long side and generated visual sanity contact sheets (`outputs/yolo_pieces_sheet.png`, `outputs/yolo_corners_sheet.png`).
+- **Chess Legality & SVG Rendering Module:** Implemented `code/legality.py` (`squares_to_fen`, `check_legality`, `render_board_svg`) and `code/test_legality.py` (passing unit tests), plus 3 example board SVGs (`outputs/example_1_start.svg`, `outputs/example_2_middlegame.svg`, `outputs/example_3_illegal.svg`).
+- **End-to-End Notebook & Visualization Pipeline:** Built `ChessVision_Amr.ipynb` including the consolidated end-to-end visualization pipeline (raw photo + ground-truth boxes/corners -> mapped board coordinates -> legality check, FEN, and SVG reconstruction).
