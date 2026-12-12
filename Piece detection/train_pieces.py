@@ -63,7 +63,7 @@ def train(a, run_dir):
     model = YOLO(a.model)
     return model.train(
         data=a.data, imgsz=a.imgsz, epochs=a.epochs, batch=a.batch, patience=a.patience,
-        project=a.project, name=a.name, exist_ok=True, save_period=5,
+        project=a.project, name=a.name, exist_ok=True, save_period=-1,
         seed=a.seed, deterministic=True, workers=a.workers,
         cache=False if a.cache == "none" else a.cache,
         optimizer="AdamW", lr0=0.001, weight_decay=0.0005, cos_lr=True,
