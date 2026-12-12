@@ -1,0 +1,7 @@
+{
+  "images": 306,
+  "all_four_pct": 97.7124183006536,
+  "mean_corner_error_px": 0.9222516647744067,
+  "all_four_within_10px_pct": 97.7124183006536,
+  "matched_corners": 1217
+}
