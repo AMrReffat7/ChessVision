@@ -1,0 +1,2 @@
+Matched,Unmatched_Detections,Missed_Ground_Truth,YOLO_Accuracy,ResNet_Accuracy,Detection_Precision,Detection_Recall
+6289,6,5,0.9992049610430911,0.9977738909206552,0.9990468625893566,0.9992055926278995
