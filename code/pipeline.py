@@ -1,11 +1,16 @@
 """
 ChessVision pipeline: photo -> corners -> pieces -> squares -> legality / FEN / SVG.
 
+Public API (the only function a GUI needs):
+    from pipeline import image_to_fen
+    fen, board_svg = image_to_fen("photo.jpg")     # raises BoardRejected
+
 Usage (from the repo root):
     python code/pipeline.py photo.jpg --out outputs/run1
 """
 import argparse
 import json
+from functools import lru_cache
 from pathlib import Path
 
 import cv2
@@ -55,28 +60,36 @@ def map_to_squares(corners, detections, lift=0.25, margin=0.15):
     return squares, placed, warnings
 
 
+class BoardRejected(ValueError):
+    """The 4 board corners could not be found, so no position can be produced."""
+
+
 class ChessVision:
     def __init__(self, corner_weights=CORNER_WEIGHTS, piece_weights=PIECE_WEIGHTS):
         from ultralytics import YOLO
         self.corner_model = YOLO(str(corner_weights))
         self.piece_model = YOLO(str(piece_weights))
 
-    def run(self, image_path):
-        image = cv2.imread(str(image_path))
-        if image is None:
-            raise FileNotFoundError(f"cannot read image: {image_path}")
-
+    def detect(self, image):
+        """Raw model outputs for a BGR image: (ordered corners result, piece detections)."""
         r = self.corner_model.predict(image, imgsz=960, conf=0.25, verbose=False)[0]
         found = order_corners_from_yolo(r)
-        if found["status"] != "ok":
-            return {"status": "rejected", "reason": found["reason"]}
-
         r = self.piece_model.predict(image, imgsz=1024, conf=0.25, iou=0.6,
                                      agnostic_nms=True, verbose=False)[0]
         detections = [{"box": box, "class_name": r.names[int(c)], "conf": float(s)}
                       for box, c, s in zip(r.boxes.xyxy.tolist(),
                                            r.boxes.cls.tolist(),
                                            r.boxes.conf.tolist())]
+        return found, detections
+
+    def run(self, image_path):
+        image = cv2.imread(str(image_path))
+        if image is None:
+            raise FileNotFoundError(f"cannot read image: {image_path}")
+
+        found, detections = self.detect(image)
+        if found["status"] != "ok":
+            return {"status": "rejected", "reason": found["reason"]}
 
         squares, placed, warnings = map_to_squares(found["corners"], detections)
         report = check_legality(squares)
@@ -92,6 +105,19 @@ class ChessVision:
             "corners": found["corners"],
             **report,
         }
+
+
+@lru_cache(maxsize=1)
+def _default_model():
+    return ChessVision()          # load the weights once
+
+
+def image_to_fen(image_path):
+    """photo path -> (fen, board_svg). Raises BoardRejected if the board is not found."""
+    result = _default_model().run(image_path)
+    if result["status"] != "ok":
+        raise BoardRejected(result["reason"])
+    return result["fen"], render_board_svg(result["squares"], last_errors=result["errors"])
 
 
 def main():
