@@ -1,0 +1,143 @@
+{
+  "conf_threshold": 0.25,
+  "modes": {
+    "full": {
+      "boards": 306,
+      "rejected": 4,
+      "per_square_accuracy": 0.986468545751634,
+      "occupied_square_accuracy": 0.9863361931998729,
+      "mean_wrong_squares": 0.8660130718954249,
+      "boards_at_most_1_error": 0.9869281045751634,
+      "exact_boards": 0.9575163398692811,
+      "accepted_only": {
+        "boards": 302,
+        "per_square_accuracy": 0.9995343543046358,
+        "mean_wrong_squares": 0.029801324503311258,
+        "boards_at_most_1_error": 1.0,
+        "exact_boards": 0.9701986754966887
+      }
+    },
+    "oracle_orientation": {
+      "boards": 306,
+      "rejected": 4,
+      "per_square_accuracy": 0.986468545751634,
+      "occupied_square_accuracy": 0.9863361931998729,
+      "mean_wrong_squares": 0.8660130718954249,
+      "boards_at_most_1_error": 0.9869281045751634,
+      "exact_boards": 0.9575163398692811,
+      "accepted_only": {
+        "boards": 302,
+        "per_square_accuracy": 0.9995343543046358,
+        "mean_wrong_squares": 0.029801324503311258,
+        "boards_at_most_1_error": 1.0,
+        "exact_boards": 0.9701986754966887
+      }
+    },
+    "oracle_corners": {
+      "boards": 306,
+      "rejected": 0,
+      "per_square_accuracy": 0.9995404411764706,
+      "occupied_square_accuracy": 0.9985700667302193,
+      "mean_wrong_squares": 0.029411764705882353,
+      "boards_at_most_1_error": 1.0,
+      "exact_boards": 0.9705882352941176,
+      "accepted_only": {
+        "boards": 306,
+        "per_square_accuracy": 0.9995404411764706,
+        "mean_wrong_squares": 0.029411764705882353,
+        "boards_at_most_1_error": 1.0,
+        "exact_boards": 0.9705882352941176
+      }
+    },
+    "oracle_boxes": {
+      "boards": 306,
+      "rejected": 4,
+      "per_square_accuracy": 0.9869281045751634,
+      "occupied_square_accuracy": 0.9877661264696537,
+      "mean_wrong_squares": 0.8366013071895425,
+      "boards_at_most_1_error": 0.9869281045751634,
+      "exact_boards": 0.9869281045751634,
+      "accepted_only": {
+        "boards": 302,
+        "per_square_accuracy": 1.0,
+        "mean_wrong_squares": 0.0,
+        "boards_at_most_1_error": 1.0,
+        "exact_boards": 1.0
+      }
+    },
+    "geometry_only": {
+      "boards": 306,
+      "rejected": 0,
+      "per_square_accuracy": 1.0,
+      "occupied_square_accuracy": 1.0,
+      "mean_wrong_squares": 0.0,
+      "boards_at_most_1_error": 1.0,
+      "exact_boards": 1.0,
+      "accepted_only": {
+        "boards": 306,
+        "per_square_accuracy": 1.0,
+        "mean_wrong_squares": 0.0,
+        "boards_at_most_1_error": 1.0,
+        "exact_boards": 1.0
+      }
+    }
+  },
+  "per_game_full": {
+    "G000": {
+      "boards": 103,
+      "rejected": 0,
+      "per_square_accuracy": 0.9992415048543689,
+      "occupied_square_accuracy": 0.9976179132920439,
+      "mean_wrong_squares": 0.04854368932038835,
+      "boards_at_most_1_error": 1.0,
+      "exact_boards": 0.9514563106796117,
+      "accepted_only": {
+        "boards": 103,
+        "per_square_accuracy": 0.9992415048543689,
+        "mean_wrong_squares": 0.04854368932038835,
+        "boards_at_most_1_error": 1.0,
+        "exact_boards": 0.9514563106796117
+      }
+    },
+    "G033": {
+      "boards": 103,
+      "rejected": 4,
+      "per_square_accuracy": 0.9607099514563107,
+      "occupied_square_accuracy": 0.9607843137254902,
+      "mean_wrong_squares": 2.5145631067961167,
+      "boards_at_most_1_error": 0.9611650485436893,
+      "exact_boards": 0.9320388349514563,
+      "accepted_only": {
+        "boards": 99,
+        "per_square_accuracy": 0.9995265151515151,
+        "mean_wrong_squares": 0.030303030303030304,
+        "boards_at_most_1_error": 1.0,
+        "exact_boards": 0.9696969696969697
+      }
+    },
+    "G076": {
+      "boards": 100,
+      "rejected": 0,
+      "per_square_accuracy": 0.99984375,
+      "occupied_square_accuracy": 0.9995359628770302,
+      "mean_wrong_squares": 0.01,
+      "boards_at_most_1_error": 1.0,
+      "exact_boards": 0.99,
+      "accepted_only": {
+        "boards": 100,
+        "per_square_accuracy": 0.99984375,
+        "mean_wrong_squares": 0.01,
+        "boards_at_most_1_error": 1.0,
+        "exact_boards": 0.99
+      }
+    }
+  },
+  "wrong_squares_by_cause": {
+    "corners": 256,
+    "orientation": 0,
+    "missed": 2,
+    "wrong_class": 7,
+    "wrong_square": 0,
+    "extra": 0
+  }
+}
