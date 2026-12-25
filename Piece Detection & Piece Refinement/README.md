@@ -78,11 +78,9 @@ Piece Detection & Piece Refinement/
 ├── README.md
 │
 ├── models/
-│   ├── yolo/
-│   │   └── pieces_m_1024_best.pt
+│   ├── pieces_m_1024_best.pt
 │   │
-│   └── resnet18/
-│       └── resnet18_piece_refinement_best.pth
+│   └── resnet18_piece_refinement_best.pth
 │
 ├── results/
 │   ├── test_predictions_comparison.csv
