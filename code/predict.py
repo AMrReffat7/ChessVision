@@ -2,7 +2,7 @@
 """
 Command line: photo in, FEN + digital board out.
 
-    python code/predict.py photo.jpg --out outputs/run1
+    python code/predict.py photo.jpg --out results/run1
 
 Writes board.fen, board.svg, result.json (and board.png if cairosvg is installed).
 Exit code 0 = ok, 2 = board rejected (corners not found).
@@ -19,7 +19,7 @@ from pipeline import CORNER_WEIGHTS, PIECE_WEIGHTS, ChessVision
 def main(argv=None):
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("image")
-    p.add_argument("--out", default="outputs/run")
+    p.add_argument("--out", default="results/run")
     p.add_argument("--corner-weights", default=CORNER_WEIGHTS)
     p.add_argument("--piece-weights", default=PIECE_WEIGHTS)
     a = p.parse_args(argv)

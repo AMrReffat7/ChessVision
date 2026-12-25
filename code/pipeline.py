@@ -6,7 +6,7 @@ Public API (the only function a GUI needs):
     fen, board_svg = image_to_fen("photo.jpg")     # raises BoardRejected
 
 Usage (from the repo root):
-    python code/pipeline.py photo.jpg --out outputs/run1
+    python code/pipeline.py photo.jpg --out results/run1
 """
 import argparse
 import json
@@ -37,7 +37,7 @@ def anchor_point(box, lift=0.25):
 def map_to_squares(corners, detections, lift=0.25, margin=0.15):
     """
     corners    : 4 [x, y] points ordered TL, TR, BR, BL.
-    detections : [{"box": [x1, y1, x2, y2], "class_name": str, "conf": float}]
+    detections : [{"box": [x1, y1, x2, y2], "class": int, "class_name": str, "conf": float}]
     Returns (squares, placed, warnings).
     """
     H = cv2.getPerspectiveTransform(np.float32(corners), BOARD)
@@ -76,7 +76,7 @@ class ChessVision:
         found = order_corners_from_yolo(r)
         r = self.piece_model.predict(image, imgsz=1024, conf=0.25, iou=0.6,
                                      agnostic_nms=True, verbose=False)[0]
-        detections = [{"box": box, "class_name": r.names[int(c)], "conf": float(s)}
+        detections = [{"box": box, "class": int(c), "class_name": r.names[int(c)], "conf": float(s)}
                       for box, c, s in zip(r.boxes.xyxy.tolist(),
                                            r.boxes.cls.tolist(),
                                            r.boxes.conf.tolist())]
@@ -123,7 +123,7 @@ def image_to_fen(image_path):
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("image")
-    p.add_argument("--out", default="outputs/run")
+    p.add_argument("--out", default="results/run")
     a = p.parse_args()
 
     result = ChessVision().run(a.image)

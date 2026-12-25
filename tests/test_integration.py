@@ -1,32 +1,67 @@
 """
-Integration tests with stand-in detectors (no weights needed).
-Replays the saved test-set outputs through the real ChessVision.run / image_to_fen / predict.py.
+Integration tests (pytest). No model weights or images are needed: the saved test-set
+outputs are replayed through the real ChessVision.run / image_to_fen / predict.py.
 
-    python tests/test_integration.py <annotations.json> <dir with split/corners/detections json>
+    pip install pytest numpy opencv-python chess
+    python -m pytest tests
+
+Inputs
+  results/corners.json, results/detections.json   model outputs (in the repo, from run_models.py)
+  data/split.json                                 (in the repo)
+  annotations (NOT in the repo, 11 MB): chessred2k_annotations.json from
+      github.com/alpkirisci/chess_detection_computer_vision
+      Put it at data/chessred2k_annotations.json, or set CHESSVISION_ANNOTATIONS to its path.
+      Tests that need it are skipped when it is missing.
 """
 import json
+import os
 import sys
-import tempfile
 from pathlib import Path
 
 import chess
 import cv2
 import numpy as np
+import pytest
 
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "code"))
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "code"))
 import evaluate as ev
 import pipeline
 import predict
 
-ANN, DATA = sys.argv[1], Path(sys.argv[2])
-names = json.load(open(ev.ROOT / "configs" / "classes.json"))["names"]
-gt = ev.load_ground_truth(ANN, names)
-split = json.load(open(DATA / "split.json"))
-corners = json.load(open(DATA / "test_corners.json"))
-dets = json.load(open(DATA / "pieces_m_1024_test.json"))
+NAMES = json.load(open(ROOT / "configs" / "classes.json"))["names"]
 
 
-class T:  # minimal stand-in for a torch tensor
+def load(path):
+    if not path.exists():
+        pytest.skip(f"missing {path}")
+    return json.load(open(path))
+
+
+@pytest.fixture(scope="module")
+def data():
+    split = load(ROOT / "data" / "split.json")
+    return {"test": [n for n, v in split.items() if v["split"] == "test"],
+            "corners": load(ROOT / "results" / "corners.json"),
+            "dets": load(ROOT / "results" / "detections.json")}
+
+
+@pytest.fixture(scope="module")
+def gt():
+    path = Path(os.environ.get("CHESSVISION_ANNOTATIONS", ROOT / "data" / "chessred2k_annotations.json"))
+    if not path.exists():
+        pytest.skip(f"annotations not found: {path}")
+    return ev.load_ground_truth(path, NAMES)
+
+
+@pytest.fixture
+def photo(tmp_path):
+    path = tmp_path / "blank.jpg"
+    cv2.imwrite(str(path), np.zeros((1280, 1280, 3), np.uint8))
+    return path
+
+
+class Tensor:  # minimal stand-in for a torch tensor
     def __init__(self, a): self.a = np.asarray(a, dtype=np.float32)
     def cpu(self): return self
     def numpy(self): return self.a
@@ -43,71 +78,93 @@ class Model:
     def predict(self, *a, **k): return [self.result]
 
 
-def fake(name):
+def fake(data, name):
     """ChessVision whose two models return the saved outputs for one image."""
-    c = corners[name]["corners"]
+    c = data["corners"][name]["corners"]
     # saved order TL,TR,BR,BL = corner classes 0,1,3,2
-    boxes = Obj(xywh=T([[x, y, 10, 10] for x, y in c] if c else np.zeros((0, 4))),
-                conf=T([0.9] * 4 if c else []), cls=T([0, 1, 3, 2] if c else []))
-    d = dets[name]["detections"]
-    pieces = Obj(xyxy=T([x["box"] for x in d]), cls=T([x["class"] for x in d]), conf=T([x["conf"] for x in d]))
+    boxes = Obj(xywh=Tensor([[x, y, 10, 10] for x, y in c] if c else np.zeros((0, 4))),
+                conf=Tensor([0.9] * 4 if c else []), cls=Tensor([0, 1, 3, 2] if c else []))
+    d = data["dets"][name]["detections"]
+    pieces = Obj(xyxy=Tensor([x["box"] for x in d]), cls=Tensor([x["class"] for x in d]),
+                 conf=Tensor([x["conf"] for x in d]))
     cv = pipeline.ChessVision.__new__(pipeline.ChessVision)
     cv.corner_model = Model(Obj(boxes=boxes, orig_shape=(1280, 1280), names={i: "" for i in range(4)}))
-    cv.piece_model = Model(Obj(boxes=pieces, names=dict(enumerate(names))))
+    cv.piece_model = Model(Obj(boxes=pieces, names=dict(enumerate(NAMES))))
     return cv
 
 
-tmp = Path(tempfile.mkdtemp())
-photo = tmp / "blank.jpg"
-cv2.imwrite(str(photo), np.zeros((1280, 1280, 3), np.uint8))
+def good_and_bad(data):
+    good = next(n for n in data["test"] if data["corners"][n]["corners"])
+    bad = next(n for n in data["test"] if not data["corners"][n]["corners"])
+    return good, bad
 
-test = [n for n, v in split.items() if v["split"] == "test"]
-rejected = exact = mismatch = flagged = flagged_wrong = wrong = 0
-for n in test:
-    r = fake(n).run(photo)
-    expected = ev.evaluate_image(gt[n], 1280, dets[n]["detections"], corners[n]["corners"])
-    if r["status"] != "ok":
-        rejected += 1
-        mismatch += expected[0]["full"] is not None
-        continue
-    mismatch += r["squares"] != expected[0]["full"]
-    ok = r["squares"] == expected[1]
-    exact += ok
-    wrong += not ok
-    flagged += bool(r["errors"])
-    flagged_wrong += bool(r["errors"]) and not ok
-print(f"run(): images={len(test)} rejected={rejected} exact={exact} mismatch_with_evaluate={mismatch}")
-print(f"legality: wrong boards={wrong}, flagged={flagged}, flagged and wrong={flagged_wrong}")
-assert mismatch == 0 and rejected == 7
 
-# public API
-good, bad = test[0], "G033_IMG001.jpg"
-pipeline._default_model = lambda: fake(good)
-fen, svg = pipeline.image_to_fen(photo)
-chess.Board(fen)
-assert svg.startswith("<svg")
-pipeline._default_model = lambda: fake(bad)
-try:
-    pipeline.image_to_fen(photo)
-    raise AssertionError("expected BoardRejected")
-except pipeline.BoardRejected:
-    pass
+def test_detection_format(data):
+    for entry in data["dets"].values():
+        for d in entry["detections"]:
+            assert NAMES[d["class"]] == d["class_name"]
 
-# command line: success, then rejection must not leave a stale board behind
-predict.ChessVision = lambda *a: fake(good)
-assert predict.main([str(photo), "--out", str(tmp / "o")]) == 0
-assert {"board.fen", "board.svg", "board.png", "result.json"} <= {p.name for p in (tmp / "o").iterdir()}
-predict.ChessVision = lambda *a: fake(bad)
-assert predict.main([str(photo), "--out", str(tmp / "o")]) == 2
-assert [p.name for p in (tmp / "o").iterdir()] == ["result.json"]
 
-# error attribution: a rotated board must be blamed on orientation, a dropped piece on "missed"
-g = gt[good]
-s = 1280 / g["width"]
-pieces = [{**p, "box": [v * s for v in p["box"]], "conf": 1.0} for p in g["pieces"]]
-true = [[x * s, y * s] for x, y in g["corners"]]
-_, _, why = ev.evaluate_image(g, 1280, pieces, true[2:] + true[:2])
-assert why and set(why.values()) == {"orientation"}
-_, _, why = ev.evaluate_image(g, 1280, pieces[1:], true)
-assert list(why.values()) == ["missed"]
-print("all integration tests passed")
+def test_run_matches_saved_outputs(data, photo):
+    for name in data["test"]:
+        result = fake(data, name).run(photo)
+        corners = data["corners"][name]["corners"]
+        if corners is None:
+            assert result["status"] == "rejected", name
+        else:
+            expected = pipeline.map_to_squares(corners, data["dets"][name]["detections"])[0]
+            assert result["squares"] == expected, name
+
+
+def test_image_to_fen(data, photo, monkeypatch):
+    good, bad = good_and_bad(data)
+    monkeypatch.setattr(pipeline, "_default_model", lambda: fake(data, good))
+    fen, svg = pipeline.image_to_fen(photo)
+    chess.Board(fen)
+    assert svg.startswith("<svg")
+    monkeypatch.setattr(pipeline, "_default_model", lambda: fake(data, bad))
+    with pytest.raises(pipeline.BoardRejected):
+        pipeline.image_to_fen(photo)
+
+
+def test_predict_cli(data, photo, tmp_path, monkeypatch):
+    good, bad = good_and_bad(data)
+    out = tmp_path / "out"
+    monkeypatch.setattr(predict, "ChessVision", lambda *a: fake(data, good))
+    assert predict.main([str(photo), "--out", str(out)]) == 0
+    assert {"board.fen", "board.svg", "result.json"} <= {p.name for p in out.iterdir()}
+    # a rejected photo must not leave the previous board behind
+    monkeypatch.setattr(predict, "ChessVision", lambda *a: fake(data, bad))
+    assert predict.main([str(photo), "--out", str(out)]) == 2
+    assert [p.name for p in out.iterdir()] == ["result.json"]
+
+
+def test_predict_without_cairosvg(data, photo, tmp_path, monkeypatch):
+    good, _ = good_and_bad(data)
+    monkeypatch.setitem(sys.modules, "cairosvg", None)      # makes "import cairosvg" fail
+    monkeypatch.delitem(sys.modules, "preview", raising=False)
+    monkeypatch.setattr(predict, "ChessVision", lambda *a: fake(data, good))
+    out = tmp_path / "out"
+    assert predict.main([str(photo), "--out", str(out)]) == 0
+    assert (out / "board.svg").exists() and not (out / "board.png").exists()
+
+
+def test_evaluation_matches_saved_report(data, gt):
+    saved = load(ROOT / "results" / "eval_detections.json")
+    report, _ = ev.evaluate(gt, data["test"], data["dets"], data["corners"])
+    rejected = sum(data["corners"][n]["corners"] is None for n in data["test"])
+    assert report["modes"]["full"]["rejected"] == saved["modes"]["full"]["rejected"] == rejected
+    assert report["wrong_squares_by_cause"] == saved["wrong_squares_by_cause"]
+    for key in ("per_square_accuracy", "exact_boards", "boards_at_most_1_error"):
+        assert report["modes"]["full"][key] == pytest.approx(saved["modes"]["full"][key])
+
+
+def test_error_causes(data, gt):
+    g = gt[good_and_bad(data)[0]]
+    s = 1280 / g["width"]
+    pieces = [{**p, "box": [v * s for v in p["box"]], "conf": 1.0} for p in g["pieces"]]
+    true = [[x * s, y * s] for x, y in g["corners"]]
+    _, _, why = ev.evaluate_image(g, 1280, pieces, true[2:] + true[:2])     # board turned 180
+    assert why and set(why.values()) == {"orientation"}
+    _, _, why = ev.evaluate_image(g, 1280, pieces[1:], true)                # one piece dropped
+    assert list(why.values()) == ["missed"]

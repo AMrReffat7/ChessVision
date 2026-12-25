@@ -2,7 +2,7 @@
 ChessVision preview: board.png + an interactive preview.html (hover a piece).
 
 Usage (from the repo root, after pipeline.py):
-    python code/preview.py photo.jpg --run outputs/run1
+    python code/preview.py photo.jpg --run results/run1
 """
 import argparse
 import base64
@@ -70,7 +70,7 @@ def build_html(image_path, result, board_svg):
 def main():
     a = argparse.ArgumentParser(description=__doc__)
     a.add_argument("image", help="the same photo given to pipeline.py")
-    a.add_argument("--run", default="outputs/run", help="folder containing result.json")
+    a.add_argument("--run", default="results/run", help="folder containing result.json")
     args = a.parse_args()
 
     run = Path(args.run)
