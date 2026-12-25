@@ -91,11 +91,10 @@ Piece Detection & Piece Refinement/
 │   └── ResNet_final_test_report.csv
 │
 ├── configs/
-│   ├── yolo_pieces_dataset.yaml
-│   └── yolo_corners_dataset.yaml
+│   ├── dataset.yaml
+│  
 │
-└── notebooks/
-    └── Piece Detection & Piece Refinement.ipynb
+└── Piece Detection & Piece Refinement.ipynb
 ```
 
 ## Technologies Used
