@@ -8,6 +8,9 @@ outputs are replayed through the real ChessVision.run / image_to_fen / predict.p
 Inputs
   results/corners.json, results/detections.json   model outputs (in the repo, from run_models.py)
   data/split.json                                 (in the repo)
+  test_corners.json is NOT used any more: it is the corner owner's own export, kept in
+      "Corner detection/test_corners.json" (7 rejected). The tests use results/corners.json,
+      produced by the integrated pipeline (4 rejected).
   annotations (NOT in the repo, 11 MB): chessred2k_annotations.json from
       github.com/alpkirisci/chess_detection_computer_vision
       Put it at data/chessred2k_annotations.json, or set CHESSVISION_ANNOTATIONS to its path.
